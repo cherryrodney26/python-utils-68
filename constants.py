@@ -1,31 +1,37 @@
-import sys
-from typing import Final, Dict, Any
+"""
+Application-wide constants and configuration limits for python-utils-68.
+"""
 
-# global cache configurations for performance tuning
-# using slots for memory efficiency in high-frequency objects
-CACHE_SIZE_LIMIT: Final[int] = 1024
-CACHE_EXPIRY_SECONDS: Final[int] = 300
+from typing import Final, Dict, List
 
-# optimized lookup maps for core data operations
-# leveraging dictionary lookups over list iteration
-STATUS_MAP: Final[Dict[int, str]] = {
-    0: "pending",
-    1: "processing",
-    2: "completed",
-    3: "failed"
+DEFAULT_TIMEOUT: Final[int] = 30
+MAX_RETRIES: Final[int] = 3
+BUFFER_SIZE: Final[int] = 4096
+SUPPORTED_ENCODINGS: Final[List[str]] = ["utf-8", "ascii", "latin-1"]
+DEFAULT_CONFIG: Final[Dict[str, str]] = {
+    "mode": "production",
+    "log_level": "INFO",
 }
 
-# static byte constants for consistent binary I/O performance
-EMPTY_BYTE: Final[bytes] = b""
-NULL_BYTE: Final[bytes] = b"\x00"
 
-# memory-efficient structure settings
-__slots__ = ("_cache", "_metadata")
+def get_default_timeout() -> int:
+    """
+    Retrieve the default timeout value.
 
-def get_optimized_defaults() -> Dict[str, Any]:
-    """returns runtime performance parameters"""
-    return {
-        "cache_limit": CACHE_SIZE_LIMIT,
-        "ttl": CACHE_EXPIRY_SECONDS,
-        "platform": sys.platform
-    }
+    Returns:
+        int: The default timeout in seconds.
+    """
+    return DEFAULT_TIMEOUT
+
+
+def is_supported_encoding(encoding: str) -> bool:
+    """
+    Check if the provided encoding is supported.
+
+    Args:
+        encoding (str): The encoding name to check.
+
+    Returns:
+        bool: True if supported, False otherwise.
+    """
+    return encoding.lower() in SUPPORTED_ENCODINGS
