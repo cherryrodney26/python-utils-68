@@ -1,33 +1,41 @@
 import logging
-from typing import Any, Dict, Optional
 
 # Configure logging for the main processing loop
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-def validate_payload(data: Any) -> bool:
-    """Ensure input data is a non-empty dictionary."""
-    if not isinstance(data, dict):
+def validate_input(data: dict) -> bool:
+    """Ensures data integrity before processing."""
+    required_keys = {'id', 'payload', 'timestamp'}
+    if not all(k in data for k in required_keys):
         return False
-    if not data:
+    if not isinstance(data.get('id'), int):
         return False
     return True
 
-def process_items(queue: list) -> None:
-    """Main processing loop with input validation."""
-    for index, item in enumerate(queue):
-        if not validate_payload(item):
-            logger.error(f"Invalid data format at index {index}: {item}")
-            continue
-
+def process_requests(request_queue: list):
+    """
+    Main processing loop for incoming requests.
+    Validates input schemas before execution.
+    """
+    for request in request_queue:
         try:
-            # Process valid business logic here
-            result = item.get("value", 0) * 2
-            logger.info(f"Processed item {index}: result={result}")
+            if not validate_input(request):
+                logger.warning(f"Invalid input rejected: {request}")
+                continue
+            
+            # Simulate processing logic
+            result = request['payload']
+            logger.info(f"Successfully processed ID {request['id']}: {result}")
+            
         except Exception as e:
-            logger.exception(f"Unexpected error processing index {index}: {e}")
+            logger.error(f"Unexpected failure during processing: {e}")
 
 if __name__ == "__main__":
-    # Example usage for python-utils-68 loop
-    sample_data = [{"value": 10}, "invalid_string", {}, {"value": 5}]
-    process_items(sample_data)
+    # Example integration
+    sample_data = [
+        {"id": 1, "payload": "data_a", "timestamp": 1625097600},
+        {"id": "invalid", "payload": "data_b"},
+        {"id": 2, "payload": "data_c", "timestamp": 1625097700}
+    ]
+    process_requests(sample_data)
