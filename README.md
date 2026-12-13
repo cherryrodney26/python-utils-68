@@ -1,25 +1,25 @@
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
 # python-utils-68
 
-`python-utils-68` is a lightweight, high-performance collection of helper functions designed to streamline common Python development workflows. It simplifies routine data transformation, file system operations, and execution handling without introducing heavy third-party dependencies.
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+
+A lightweight collection of optimized Python helper functions designed to streamline daily automation and data processing tasks. This toolkit eliminates boilerplate code by providing robust wrappers for complex file I/O, schema validation, and performance monitoring.
 
 ## Features
 
-* **Smart File I/O:** Thread-safe JSON and YAML utilities with automatic parent directory creation and atomic writes.
-* **Data Masking:** Fast sanitization routines for obfuscating sensitive PII, such as emails, credit cards, and phone numbers in log strings.
-* **Resilient Execution:** Configurable retry decorators featuring exponential backoff and jitter for network calls.
-* **Performance Benchmarking:** Context managers to measure code block execution time and memory usage with minimal overhead.
+*   **Smart I/O:** Atomic file writing with automatic directory creation and native support for JSON, YAML, and CSV serialization.
+*   **Performance Tracking:** High-precision decorators for measuring function execution time and peak memory consumption in production environments.
+*   **Deep Mapping:** Recursive dictionary merging and nested key extraction using dot-notation path strings (e.g., `user.profile.id`).
+*   **Validation Suite:** Type-safe input sanitization and regex-based validation for common data patterns like UUIDs and ISO timestamps.
 
 ## Installation
 
-Install the package directly via `pip`:
+Install the package directly from PyPI:
 
 ```bash
 pip install python-utils-68
 ```
 
-Or install locally for development:
+Alternatively, for development environments, clone the repository and install in editable mode:
 
 ```bash
 git clone https://github.com/Developer/python-utils-68.git
@@ -29,25 +29,32 @@ pip install -e .
 
 ## Quick Start
 
+The following example demonstrates how to use the dictionary utilities and the execution timer:
+
 ```python
-from python_utils_68.io import safe_save_json
-from python_utils_68.security import mask_email
-from python_utils_68.decorators import retry
+from python_utils_68 import FileHandler, deep_get, log_runtime
 
-# 1. Obfuscate sensitive strings
-user_email = "developer@example.com"
-print(mask_email(user_email))  # Output: d***r@example.com
+# Sample nested configuration
+config = {
+    "system": {
+        "database": {
+            "port": 5432,
+            "host": "localhost"
+        }
+    }
+}
 
-# 2. Retry flaky operations automatically
-@retry(max_attempts=3, delay=1.0, backoff=2.0)
-def fetch_remote_data():
-    # Simulated API call
-    return {"status": "success", "user": user_email}
+@log_runtime
+def initialize_service():
+    # Safely access nested keys without multiple KeyError checks
+    db_port = deep_get(config, "system.database.port", default=8080)
+    
+    # Write configuration to a file with auto-created directories
+    FileHandler.save_json("output/settings.json", config, indent=4)
+    print(f"Service started on port: {db_port}")
 
-data = fetch_remote_data()
-
-# 3. Write data atomically to disk
-safe_save_json("output/data.json", data, indent=2)
+if __name__ == "__main__":
+    initialize_service()
 ```
 
 ## License
