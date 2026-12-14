@@ -1,37 +1,37 @@
-"""
-Application-wide constants and configuration limits for python-utils-68.
-"""
+from typing import Final, Dict, Any
 
-from typing import Final, Dict, List
-
+# Application configuration constants
+VERSION: Final[str] = "1.0.0"
 DEFAULT_TIMEOUT: Final[int] = 30
 MAX_RETRIES: Final[int] = 3
-BUFFER_SIZE: Final[int] = 4096
-SUPPORTED_ENCODINGS: Final[List[str]] = ["utf-8", "ascii", "latin-1"]
-DEFAULT_CONFIG: Final[Dict[str, str]] = {
-    "mode": "production",
-    "log_level": "INFO",
+
+# Environment mapping for core services
+ENV_CONFIG: Dict[str, Any] = {
+    "development": {"debug": True, "log_level": "DEBUG"},
+    "production": {"debug": False, "log_level": "INFO"}
 }
 
-
-def get_default_timeout() -> int:
-    """
-    Retrieve the default timeout value.
-
-    Returns:
-        int: The default timeout in seconds.
-    """
-    return DEFAULT_TIMEOUT
-
-
-def is_supported_encoding(encoding: str) -> bool:
-    """
-    Check if the provided encoding is supported.
+def get_timeout_value(multiplier: int = 1) -> int:
+    """Calculate operational timeout based on multiplier.
 
     Args:
-        encoding (str): The encoding name to check.
+        multiplier: Integer factor to scale default timeout.
 
     Returns:
-        bool: True if supported, False otherwise.
+        int: The calculated timeout duration in seconds.
     """
-    return encoding.lower() in SUPPORTED_ENCODINGS
+    return DEFAULT_TIMEOUT * multiplier
+
+def get_environment_settings(env: str = "development") -> Dict[str, Any]:
+    """Retrieve configuration settings for a given environment.
+
+    Args:
+        env: Target environment name.
+
+    Returns:
+        Dict[str, Any]: Configuration dictionary for the environment.
+
+    Raises:
+        KeyError: If the requested environment is not defined.
+    """
+    return ENV_CONFIG[env]
