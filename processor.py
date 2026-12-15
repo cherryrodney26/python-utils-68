@@ -1,59 +1,30 @@
-from typing import Any, Callable, Dict, List, Tuple
+import json
+from typing import Any, Dict, Optional
 
+def clean_data(data: Any, default: Any = None) -> Any:
+    """Recursively sanitizes input data to ensure dictionary structure."""
+    if isinstance(data, dict):
+        return {str(k): clean_data(v) for k, v in data.items()}
+    if isinstance(data, list):
+        return [clean_data(i) for i in data]
+    return data if data is not None else default
 
-class DataProcessor:
-    """Processes a stream or list of items with strict input validation."""
+def load_json_file(file_path: str) -> Dict[str, Any]:
+    """Safe loading and parsing of json configuration files."""
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            return clean_data(data) if isinstance(data, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
 
-    def __init__(self, validator: Callable[[Any], bool] = None):
-        self.validator = validator or self._default_validator
-
-    @staticmethod
-    def _default_validator(item: Any) -> bool:
-        """Default validation checks if item is non-None and non-empty if container."""
-        if item is None:
-            return False
-        if isinstance(item, (str, dict, list, set, tuple)) and len(item) == 0:
-            return False
-        return True
-
-    def process_batch(self, items: List[Any]) -> Tuple[List[Any], List[Dict[str, Any]]]:
-        """Runs the main processing loop with input validation.
-
-        Returns processed results and validation error records.
-        """
-        processed_results = []
-        validation_errors = []
-
-        for index, item in enumerate(items):
-            # Input validation in the main processing loop
-            if not isinstance(item, (dict, list, str, int, float)):
-                validation_errors.append(
-                    {"index": index, "item": item, "reason": "Unsupported data type"}
-                )
-                continue
-
-            if not self.validator(item):
-                validation_errors.append(
-                    {
-                        "index": index,
-                        "item": item,
-                        "reason": "Failed validation check",
-                    }
-                )
-                continue
-
-            # Transform valid item
-            transformed = self._transform(item)
-            processed_results.append(transformed)
-
-        return processed_results, validation_errors
-
-    def _transform(self, item: Any) -> Any:
-        """Applies basic processing transformation to valid inputs."""
-        if isinstance(item, str):
-            return item.strip().lower()
-        if isinstance(item, (int, float)):
-            return item * 2
-        if isinstance(item, dict):
-            return {k: self._transform(v) for k, v in item.items() if v is not None}
-        return item
+def flatten_dict(d: Dict[str, Any], parent_key: str = '', sep: str = '_') -> Dict[str, Any]:
+    """Flatten nested dictionary keys into a single level."""
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, sep=sep).items())
+        else:
+            items.append((new_key, v))
+    return dict(items)
