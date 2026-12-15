@@ -1,32 +1,32 @@
-import logging
+import json
+from typing import Any, Dict, Optional
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+def load_data_from_json(file_path: str) -> Optional[Dict[str, Any]]:
+    """Loads data from a json file with error handling."""
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"Data loading error: {e}")
+        return None
 
-def process_data(data_list):
-    """Processes a list of integers with validation."""
-    results = []
-    for item in data_list:
-        try:
-            # Validate input type and constraints
-            if not isinstance(item, (int, float)):
-                raise ValueError(f"Invalid input type: {type(item).__name__}")
-            
-            if not (0 <= item <= 1000):
-                raise ValueError(f"Input out of range: {item}")
-            
-            # Perform transformation
-            processed = item * 2
-            results.append(processed)
-            logger.debug(f"Processed item: {item}")
-            
-        except ValueError as e:
-            logger.error(f"Skipping invalid entry: {e}")
-            continue
-            
-    return results
+def save_data_to_json(data: Any, file_path: str) -> bool:
+    """Serializes data to a json file."""
+    try:
+        with open(file_path, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=4, sort_keys=True)
+            return True
+    except (IOError, TypeError) as e:
+        print(f"Data saving error: {e}")
+        return False
 
-if __name__ == "__main__":
-    raw_input = [10, 500, "invalid", 2000, 42]
-    final_data = process_data(raw_input)
-    logger.info(f"Processing complete. Items: {len(final_data)}")
+def flatten_dict(d: Dict[str, Any], parent_key: str = '', sep: str = '_') -> Dict[str, Any]:
+    """Flattens nested dictionaries into a single level."""
+    items = []
+    for k, v in d.items():
+        new_key = f"{parent_key}{sep}{k}" if parent_key else k
+        if isinstance(v, dict):
+            items.extend(flatten_dict(v, new_key, sep=sep).items())
+        else:
+            items.append((new_key, v))
+    return dict(items)
