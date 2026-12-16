@@ -1,32 +1,39 @@
-from typing import Any, Dict, List, Optional
+import time
+from functools import lru_cache
+from typing import Callable, Any
 
-def merge_configs(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
-    """Recursively merge two dictionaries for configuration management."""
-    result = base.copy()
-    for key, value in override.items():
-        if isinstance(value, dict) and key in result and isinstance(result[key], dict):
-            result[key] = merge_configs(result[key], value)
-        else:
-            result[key] = value
-    return result
+class OptimizedProcessor:
+    """Core processing engine with memoization and performance tracking."""
 
-def sanitize_input(data: Any, allowed_types: Optional[List[type]] = None) -> Any:
-    """Validate and clean input based on allowed types."""
-    if allowed_types and not isinstance(data, tuple(allowed_types)):
-        raise ValueError(f"Input {data} is not of type {allowed_types}")
-    if isinstance(data, str):
-        return data.strip()
-    return data
+    def __init__(self, cache_size: int = 128) -> None:
+        self.cache_size = cache_size
+        self._execution_stats = {}
 
-class DataProcessor:
-    """Base class for standard data transformation operations."""
-    def __init__(self, prefix: str = "proc") -> None:
-        self.prefix = prefix
+    def memoize_operation(self, func: Callable[..., Any]) -> Callable[..., Any]:
+        """Wraps a function with LRU caching for performance optimization."""
+        cached_func = lru_cache(maxsize=self.cache_size)(func)
+        
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            start_time = time.perf_counter()
+            try:
+                result = cached_func(*args, **kwargs)
+                return result
+            finally:
+                duration = time.perf_counter() - start_time
+                func_name = func.__name__
+                self._execution_stats[func_name] = self._execution_stats.get(func_name, 0.0) + duration
 
-    def format_key(self, key: str) -> str:
-        """Apply prefix to a given key string."""
-        return f"{self.prefix}_{key}"
+        return wrapper
 
-    def process_batch(self, items: List[str]) -> List[str]:
-        """Transform a list of strings using the instance prefix."""
-        return [self.format_key(i) for i in items]
+    def get_stats(self) -> dict[str, float]:
+        """Returns accumulated execution time statistics for monitored operations."""
+        return self._execution_stats
+
+    def clear_stats(self) -> None:
+        """Resets all execution time metrics."""
+        self._execution_stats.clear()
+
+
+def fast_batch_process(items: list[Any], transform: Callable[[Any], Any]) -> list[Any]:
+    """Optimized batch processor utilizing list comprehensions for speed."""
+    return [transform(item) for item in items]
