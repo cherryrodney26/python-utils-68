@@ -1,41 +1,40 @@
+from typing import Callable, Any, Optional
 import logging
 
-# Configure logging for the main processing loop
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-def validate_input(data: dict) -> bool:
-    """Ensures data integrity before processing."""
-    required_keys = {'id', 'payload', 'timestamp'}
-    if not all(k in data for k in required_keys):
-        return False
-    if not isinstance(data.get('id'), int):
-        return False
-    return True
+class ProcessingError(Exception):
+    """Custom exception raised for critical execution errors."""
+    pass
 
-def process_requests(request_queue: list):
-    """
-    Main processing loop for incoming requests.
-    Validates input schemas before execution.
-    """
-    for request in request_queue:
-        try:
-            if not validate_input(request):
-                logger.warning(f"Invalid input rejected: {request}")
-                continue
-            
-            # Simulate processing logic
-            result = request['payload']
-            logger.info(f"Successfully processed ID {request['id']}: {result}")
-            
-        except Exception as e:
-            logger.error(f"Unexpected failure during processing: {e}")
+def safe_execute(func: Callable[..., Any], *args: Any, fallback: Optional[Any] = None, **kwargs: Any) -> Any:
+    """Execute a function with robust error handling for edge cases."""
+    try:
+        if not callable(func):
+            raise TypeError("Provided target is not callable")
+        return func(*args, **kwargs)
+    except TypeError as te:
+        logger.error(f"Type mismatch encountered: {te}")
+        if fallback is not callable and fallback is not None:
+            return fallback
+        raise ProcessingError("Invalid arguments passed to function") from te
+    except ValueError as ve:
+        logger.warning(f"Value error during execution: {ve}")
+        return fallback
+    except ZeroDivisionError:
+        logger.error("Mathematical division by zero detected")
+        return fallback
+    except Exception as exc:
+        logger.critical(f"Unexpected critical failure: {exc}", exc_info=True)
+        raise ProcessingError(f"Unhandled exception in {func.__name__}") from exc
 
-if __name__ == "__main__":
-    # Example integration
-    sample_data = [
-        {"id": 1, "payload": "data_a", "timestamp": 1625097600},
-        {"id": "invalid", "payload": "data_b"},
-        {"id": 2, "payload": "data_c", "timestamp": 1625097700}
-    ]
-    process_requests(sample_data)
+def validate_and_process(data: Optional[dict], processor: Callable[[dict], Any]) -> Any:
+    """Process input data with strict boundary validation."""
+    if data is None:
+        logger.warning("Received null data payload, returning empty result")
+        return {}
+    
+    if not isinstance(data, dict):
+        raise ProcessingError("Data payload must be a dictionary")
+        
+    return safe_execute(processor, data)
