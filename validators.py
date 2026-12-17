@@ -1,48 +1,63 @@
 import re
-from typing import Any, Optional
-
-# Regular expressions for common validation patterns
-EMAIL_REGEX = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
-URL_REGEX = r"^https?://(?:[-\w.]|(?:%[\da-fA-F]{2}))+"
+from typing import Any, Union
 
 def is_valid_email(email: str) -> bool:
-    """Verify if the string follows basic email format."""
-    if not email or not isinstance(email, str):
+    """
+    Check if the provided string is a valid email address.
+
+    Args:
+        email: The string to validate.
+
+    Returns:
+        True if the email format is valid, False otherwise.
+    """
+    if not isinstance(email, str):
         return False
-    return bool(re.match(EMAIL_REGEX, email))
+    pattern = r'^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$'
+    return bool(re.match(pattern, email))
 
 def is_valid_url(url: str) -> bool:
-    """Verify if the string is a valid HTTP/HTTPS URL."""
-    if not url or not isinstance(url, str):
-        return False
-    return bool(re.match(URL_REGEX, url))
+    """
+    Verify if a string is a properly formatted HTTP/HTTPS URL.
 
-def validate_numeric_range(value: Any, min_val: float, max_val: float) -> bool:
-    """Check if the value is within an inclusive numeric range."""
+    Args:
+        url: The string to check.
+
+    Returns:
+        True for valid URLs starting with http or https.
+    """
+    if not isinstance(url, str):
+        return False
+    # Basic regex for standard URL structures
+    pattern = r'^https?://(?:[-\w.]|(?:%[\da-fA-F]{2}))+'
+    return bool(re.match(pattern, url))
+
+def is_positive_integer(value: Any) -> bool:
+    """
+    Determine if the input is a positive integer.
+
+    Args:
+        value: Any input value to test.
+
+    Returns:
+        True if the value is an integer greater than zero.
+    """
+    return isinstance(value, int) and value > 0
+
+def validate_range(value: Union[int, float], min_val: float, max_val: float) -> bool:
+    """
+    Check if a numeric value falls within a specific range inclusive.
+
+    Args:
+        value: The number to validate.
+        min_val: The inclusive lower bound.
+        max_val: The inclusive upper bound.
+
+    Returns:
+        True if the value is within bounds, False otherwise.
+    """
     try:
-        num_value = float(value)
-        return min_val <= num_value <= max_val
+        num_val = float(value)
+        return float(min_val) <= num_val <= float(max_val)
     except (ValueError, TypeError):
         return False
-
-def is_valid_integer(value: Any) -> bool:
-    """Check if the input can be safely converted to an integer."""
-    try:
-        if isinstance(value, (int, float, str)):
-            # Handle potential string-represented floats
-            int(float(value))
-            return True
-        return False
-    except (ValueError, TypeError, OverflowError):
-        return False
-
-def validate_length(text: str, min_len: int = 1, max_len: Optional[int] = None) -> bool:
-    """Validate string length based on provided bounds."""
-    if not isinstance(text, str):
-        return False
-
-    str_len = len(text)
-    is_above_min = str_len >= min_len
-    is_below_max = max_len is None or str_len <= max_len
-
-    return is_above_min and is_below_max
