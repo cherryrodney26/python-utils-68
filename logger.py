@@ -2,36 +2,33 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 
-def setup_logger(name: str, log_file: str, level: int = logging.INFO) -> logging.Logger:
-    """
-    Configures a logger with rotation to prevent log file bloat.
-    """
+def setup_logger(name: str, log_file: str = 'app.log', level=logging.INFO):
+    """Configures a rotating file logger."""
     logger = logging.getLogger(name)
     logger.setLevel(level)
 
-    # Prevent duplicate handlers if called multiple times
+    # Prevent duplicate handlers if function is called multiple times
     if not logger.handlers:
-        # Ensure log directory exists
-        log_dir = os.path.dirname(log_file)
-        if log_dir and not os.path.exists(log_dir):
-            os.makedirs(log_dir)
+        formatter = logging.Formatter(
+            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+        )
 
-        # Rotation: max 5MB per file, keep 3 backups
+        # 5MB per file, keep 3 backup files
         handler = RotatingFileHandler(
             log_file, 
             maxBytes=5 * 1024 * 1024, 
             backupCount=3
         )
-        
-        formatter = logging.Formatter(
-            '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-        )
         handler.setFormatter(formatter)
         logger.addHandler(handler)
-        
-        # Optional: Add stream handler for console output
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+
+        # Also output to console
+        console = logging.StreamHandler()
+        console.setFormatter(formatter)
+        logger.addHandler(console)
 
     return logger
+
+if __name__ == '__main__':
+    log = setup_logger('dev_logger')
+    log.info('logger initialization complete')
