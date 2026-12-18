@@ -1,34 +1,46 @@
-import json
 import os
 from typing import Any, Dict
 
-def load_config(filepath: str, defaults: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Loads JSON configuration from disk with fallback to defaults.
-    """
-    config = defaults.copy()
-    
-    if os.path.exists(filepath):
-        try:
-            with open(filepath, 'r') as f:
-                user_config = json.load(f)
-                config.update(user_config)
-        except (json.JSONDecodeError, IOError) as e:
-            print(f"Configuration error: {e}. Using defaults.")
-            
-    return config
 
-def get_env_config(key: str, default: Any = None) -> Any:
-    """
-    Retrieves environment variable with type-safe casting support.
-    """
-    value = os.getenv(key)
-    if value is None:
-        return default
-    
-    if isinstance(default, bool):
-        return value.lower() in ('true', '1', 'yes')
-    if isinstance(default, int):
-        return int(value)
+class ConfigLoader:
+    """Loads configuration from environment variables with fallback defaults."""
+
+    def __init__(self, defaults: Dict[str, Any]) -> None:
+        self._defaults = defaults
+        self._config: Dict[str, Any] = {}
+        self.load()
+
+    def load(self) -> Dict[str, Any]:
+        """Load configuration by merging defaults and environment overrides."""
+        self._config = self._defaults.copy()
         
-    return value
+        for key, default_value in self._defaults.items():
+            env_key = f"APP_{key.upper() }"
+            if env_key in os.environ:
+                raw_value = os.environ[env_key]
+                self._config[key] = self._cast_value(raw_value, default_value)
+                
+        return self._config
+
+    def _cast_value(self, value: str, default: Any) -> Any:
+        """Cast string environment variable to match default value type."""
+        if isinstance(default, bool):
+            return value.lower() in ("true", "1", "yes", "on")
+        if isinstance(default, int):
+            try:
+                return int(value)
+            except ValueError:
+                return default
+        if isinstance(default, float):
+            try:
+                return float(value)
+            except ValueError:
+                return default
+        return value
+
+    def get(self, key: str, default: Any = None) -> Any:
+        """Retrieve a configuration value by key."""
+        return self._config.get(key, default)
+
+    def __getitem__(self, key: str) -> Any:
+        return self._config[key]
