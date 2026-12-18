@@ -1,39 +1,39 @@
+import functools
 import time
-from functools import lru_cache
 from typing import Callable, Any
 
-class OptimizedProcessor:
-    """Core processing engine with memoization and performance tracking."""
+# Cache implementation for frequent computation results
+# Using lru_cache for O(1) retrieval of expensive operations
 
-    def __init__(self, cache_size: int = 128) -> None:
-        self.cache_size = cache_size
-        self._execution_stats = {}
+class PerformanceOptimizer:
+    """Utility class to handle performance-related decorators."""
 
-    def memoize_operation(self, func: Callable[..., Any]) -> Callable[..., Any]:
-        """Wraps a function with LRU caching for performance optimization."""
-        cached_func = lru_cache(maxsize=self.cache_size)(func)
-        
+    @staticmethod
+    def memoize(maxsize: int = 128) -> Callable:
+        """Decorator to cache function results based on arguments."""
+        return functools.lru_cache(maxsize=maxsize)
+
+    @staticmethod
+    def timing_monitor(func: Callable) -> Callable:
+        """Decorator to log execution time for performance analysis."""
+        @functools.wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
-            start_time = time.perf_counter()
-            try:
-                result = cached_func(*args, **kwargs)
-                return result
-            finally:
-                duration = time.perf_counter() - start_time
-                func_name = func.__name__
-                self._execution_stats[func_name] = self._execution_stats.get(func_name, 0.0) + duration
-
+            start = time.perf_counter()
+            result = func(*args, **kwargs)
+            duration = time.perf_counter() - start
+            # Practical logging for performance monitoring
+            print(f"DEBUG: {func.__name__} executed in {duration:.6f}s")
+            return result
         return wrapper
 
-    def get_stats(self) -> dict[str, float]:
-        """Returns accumulated execution time statistics for monitored operations."""
-        return self._execution_stats
+def heavy_computation(data: int) -> int:
+    """Example function needing performance optimization."""
+    time.sleep(0.1)
+    return data * data
 
-    def clear_stats(self) -> None:
-        """Resets all execution time metrics."""
-        self._execution_stats.clear()
+# Optimized version using memoization
+optimized_calc = PerformanceOptimizer.memoize(maxsize=1024)(heavy_computation)
 
-
-def fast_batch_process(items: list[Any], transform: Callable[[Any], Any]) -> list[Any]:
-    """Optimized batch processor utilizing list comprehensions for speed."""
-    return [transform(item) for item in items]
+def batch_process(items: list) -> list:
+    """Efficient generator-based batch processing for large lists."""
+    return [optimized_calc(i) for i in items]
