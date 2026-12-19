@@ -1,39 +1,43 @@
 import functools
-import time
-from typing import Callable, Any
+import itertools
+from typing import Iterable, List, Any, Callable, Iterator
 
-# Cache implementation for frequent computation results
-# Using lru_cache for O(1) retrieval of expensive operations
+class CoreProcessor:
+    """Performance-optimized processor for large datasets."""
+    __slots__ = ('batch_size', '_cache_limit')
 
-class PerformanceOptimizer:
-    """Utility class to handle performance-related decorators."""
+    def __init__(self, batch_size: int = 250):
+        self.batch_size = batch_size
+        self._cache_limit = 1024
 
-    @staticmethod
-    def memoize(maxsize: int = 128) -> Callable:
-        """Decorator to cache function results based on arguments."""
-        return functools.lru_cache(maxsize=maxsize)
+    @functools.lru_cache(maxsize=1024)
+    def transform_item(self, item: Any) -> Any:
+        """Cached transformation to avoid redundant CPU cycles."""
+        # Simulates a standard transformation that benefits from memoization
+        return f"processed_{hash(item)}"
 
-    @staticmethod
-    def timing_monitor(func: Callable) -> Callable:
-        """Decorator to log execution time for performance analysis."""
-        @functools.wraps(func)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
-            start = time.perf_counter()
-            result = func(*args, **kwargs)
-            duration = time.perf_counter() - start
-            # Practical logging for performance monitoring
-            print(f"DEBUG: {func.__name__} executed in {duration:.6f}s")
-            return result
-        return wrapper
+    def get_batches(self, stream: Iterable[Any]) -> Iterator[List[Any]]:
+        """Generates memory-efficient batches from a data stream."""
+        iterator = iter(stream)
+        while True:
+            batch = list(itertools.islice(iterator, self.batch_size))
+            if not batch:
+                break
+            # Map transformation over the batch efficiently
+            yield [self.transform_item(x) for x in batch]
 
-def heavy_computation(data: int) -> int:
-    """Example function needing performance optimization."""
-    time.sleep(0.1)
-    return data * data
+    def filter_efficient(self, items: List[Any], criteria: Callable) -> List[Any]:
+        """Optimized filtering using list comprehensions for speed."""
+        return [i for i in items if criteria(i)]
 
-# Optimized version using memoization
-optimized_calc = PerformanceOptimizer.memoize(maxsize=1024)(heavy_computation)
+def merge_streams(*streams: Iterable[Any]) -> Iterator[Any]:
+    """Efficiently merges multiple streams using itertools without loading into memory."""
+    return itertools.chain.from_iterable(streams)
 
-def batch_process(items: list) -> list:
-    """Efficient generator-based batch processing for large lists."""
-    return [optimized_calc(i) for i in items]
+def unique_ordered(iterable: Iterable[Any]) -> Iterator[Any]:
+    """Yield unique elements, preserving order, with O(1) lookup optimization."""
+    seen = set()
+    for element in iterable:
+        if element not in seen:
+            seen.add(element)
+            yield element
